@@ -1,0 +1,117 @@
+CSA0704 COMPUTER NETWORKS
+M. TAMIZH SELVAM – MODULE 1 & MODULE 2
+INPUT / CODE REFERENCE
+======================================================================
+
+1. DEVICE INFORMATION INPUT
+--------------------------------
+Data fields:
+IP Address, MAC Address, Hostname, Device Type, Status
+
+Example device records from the assignment:
+PC-1  -> 192.168.10.2
+PC-2  -> 192.168.10.3
+DNS-SRV -> 192.168.10.73
+HTTP-SRV -> 192.168.10.74
+
+2. NETWORK PERFORMANCE TEST INPUT
+-----------------------------------
+Metrics:
+Latency, Packet Loss, Jitter, Throughput, Bandwidth Utilization
+
+Protocol/test inputs:
+PING / ICMP, DNS query, HTTP GET, TCP transfer, UDP stream
+
+3. VLSM / ADDRESSING PSEUDOCODE
+--------------------------------
+INPUT: base_network, base_prefix, list of segments with required_hosts
+SORT segments by required_hosts DESCENDING
+next_available_address = base_network
+FOR each segment in sorted segments:
+    needed_addresses = smallest power of 2 >= (required_hosts + 2)   // +2 for network & broadcast
+    new_prefix = 32 - log2(needed_addresses)
+    ALIGN next_available_address to a boundary divisible by needed_addresses
+    segment.network       = next_available_address
+    segment.prefix        = new_prefix
+    segment.broadcast     = network + needed_addresses - 1
+    segment.usable_range  = (network + 1) .. (broadcast - 1)
+    segment.gateway       = network + 1
+    next_available_address = broadcast + 1
+END FOR
+OUTPUT: list of segments with assigned network, prefix, gateway, broadcast
+
+4. PERFORMANCE TEST-AUTOMATION PSEUDOCODE
+------------------------------------------
+FOR condition IN [NORMAL, HIGH_TRAFFIC, LINK_FAILURE]:
+    CONFIGURE network state for condition
+        IF condition == HIGH_TRAFFIC:
+            START background TCP transfers (bulk)
+            START continuous UDP stream
+        IF condition == LINK_FAILURE:
+            SHUTDOWN interface HO<->BO1
+    START timer
+    SEND test traffic: DNS query, HTTP GET, TCP transfer, UDP stream
+    RECORD: delay, jitter, throughput, packet_loss, delivery_rate
+    IF condition == LINK_FAILURE:
+        RECORD time_until_first_successful_reply AS recovery_time
+    STOP timer
+    RESTORE network state to baseline
+END FOR
+EXPORT results to table/graph for comparison across conditions
+
+5. CISCO IOS REFERENCE CODE – HEAD OFFICE ROUTER
+------------------------------------------------
+hostname HO-RTR
+!
+interface GigabitEthernet0/0.10
+ encapsulation dot1Q 10
+ ip address 192.168.10.17 255.255.255.248   ! HR VLAN
+interface GigabitEthernet0/0.20
+ encapsulation dot1Q 20
+ ip address 192.168.10.1 255.255.255.240    ! R&D VLAN
+interface GigabitEthernet0/0.30
+ encapsulation dot1Q 30
+ ip address 192.168.10.25 255.255.255.248   ! Sales VLAN
+interface GigabitEthernet0/0.40
+ encapsulation dot1Q 40
+ ip address 192.168.10.33 255.255.255.248   ! Finance VLAN
+interface GigabitEthernet0/1
+ ip address 192.168.10.73 255.255.255.252   ! Server farm
+interface Serial0/0/0
+ ip address 192.168.10.77 255.255.255.252   ! WAN to BO1
+interface Serial0/0/1
+ ip address 192.168.10.81 255.255.255.252   ! WAN to BO2
+!
+router ospf 1
+ router-id 1.1.1.1
+ network 192.168.10.0 0.0.0.15 area 0
+ network 192.168.10.16 0.0.0.7 area 0
+ network 192.168.10.24 0.0.0.7 area 0
+ network 192.168.10.32 0.0.0.7 area 0
+ network 192.168.10.72 0.0.0.3 area 0
+ network 192.168.10.76 0.0.0.3 area 0
+ network 192.168.10.80 0.0.0.3 area 0
+7.2 Branch Office 1 Router
+
+6. DHCP / DNS POOL REFERENCE
+-----------------------------
+7.3 DHCP / DNS Pool Example (Head Office)
+ip dhcp excluded-address 192.168.10.1 192.168.10.5
+ip dhcp pool RND-POOL
+ network 192.168.10.0 255.255.255.240
+ default-router 192.168.10.1
+ dns-server 192.168.10.74
+8. Protocol Analysis and Testing (TCP, UDP, HTTP, DNS)
+
+EXPECTED / REPRESENTATIVE OUTPUT
+======================================================================
+Module 1:
+DISCOVER -> IDENTIFY -> COLLECT -> STORE -> DISPLAY
+Centralized device information containing IP, MAC, hostname, device type and status.
+
+Module 2:
+PING / ICMP + SPEED TEST + WIRELESS OBSERVATION -> MEASURE -> STORE -> VISUALIZE -> EVALUATE
+Performance values produced for latency, packet loss, jitter, throughput and bandwidth utilization.
+
+Note: The uploaded assignment contains representative/design values and configuration examples.
+Actual lab outputs/screenshots should be inserted from the student's Packet Tracer / testing session where required.
